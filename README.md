@@ -4,6 +4,8 @@
 
 # QT-Viewer
 
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a-Coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/qtviewer)
+
 **QT-Viewer** is a standalone, browser-based **Unity AssetBundle** (`.unity3d`, `.bundle`) parser, inspector, previewer, and exporter. It runs 100% locally in the browser using Web Workers and WebGL—no desktop installation or file upload is required.
 
 > **Scope note:** QT-Viewer is a static asset inspection and extraction tool. It does not execute Unity game code, C# scripts, or Unity shaders.
@@ -109,6 +111,14 @@ The test suite (`tests/bundle-parser.test.js` and `tests/extraction-and-export.t
 - **Module Worker blocked on `file://` URLs**: Always open QT-Viewer over HTTP (`python server.py` or GitHub Pages). If Web Workers are unavailable, `BundleLoader` automatically falls back to main-thread parsing.
 - **Mesh / Material / Sprite shows "Metadata Only"**: Many production Unity builds strip TypeTrees from AssetBundles (`enableTypeTree = false`). Without a TypeTree, QT-Viewer cannot reliably decode arbitrary serialized layouts for those types and transparently falls back to metadata inspection.
 - **Texture shows "Metadata Only"**: Check the Inspector reason—formats such as `ASTC`, `BC7`, or `Crunched` are not decoded in the current pure-JS decoder.
+
+---
+
+## Support the Project
+
+QT-Viewer is free and open-source. Voluntary contributions help support ongoing compatibility improvements, format decoders, and maintenance:
+
+☕ **[Buy Me a Coffee](https://buymeacoffee.com/qtviewer)**
 
 ---
 
