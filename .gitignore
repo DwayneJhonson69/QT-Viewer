@@ -1,16 +1,13 @@
-# Local game assets / user files (never commit copyrighted assets)
-characters/
+# Local user asset bundles and test scratch files
 Downloaded_Assets/
 archive/
 reports/
 Tools/
 *.unity3d
 *.bundle
-*.skel
-*.skel.bytes
-*.skel.txt
-*.atlas
-*.atlas.txt
+*.assets
+*.resource
+*.resS
 *.png
 !assets/logo.png
 *.webp
