@@ -1,8 +1,6 @@
-/**
- * Application state store for QT-Viewer.
- */
+import type { AppState, AssetRecord, ParsedBundle } from "../types";
 
-export function createAppState() {
+export function createAppState(): AppState {
   return {
     bundles: [],
     activeBundleIdx: -1,
@@ -25,14 +23,14 @@ export function createAppState() {
   };
 }
 
-export function getActiveBundle(state) {
+export function getActiveBundle(state: AppState): ParsedBundle | null {
   if (state.activeBundleIdx < 0 || state.activeBundleIdx >= state.bundles.length) {
     return null;
   }
   return state.bundles[state.activeBundleIdx];
 }
 
-export function getFilteredAssets(state) {
+export function getFilteredAssets(state: AppState): AssetRecord[] {
   const active = getActiveBundle(state);
   if (!active) return [];
 

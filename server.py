@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Local static HTTP server for QT-Viewer development and offline inspection."""
+"""Serve a built Twixie site for offline inspection."""
 import http.server
 import os
 
 PORT = 8080
-ROOT = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dist")
 
 
 class StaticHandler(http.server.SimpleHTTPRequestHandler):
@@ -23,5 +23,7 @@ class StaticHandler(http.server.SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print(f"Serving QT-Viewer ({ROOT}) on http://localhost:{PORT}")
+    if not os.path.isdir(ROOT):
+        raise SystemExit("Run `npm run build` before serving the static site.")
+    print(f"Serving Twixie ({ROOT}) on http://localhost:{PORT}")
     http.server.ThreadingHTTPServer(("127.0.0.1", PORT), StaticHandler).serve_forever()

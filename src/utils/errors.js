@@ -1,5 +1,5 @@
 /**
- * Custom error types and security/resource limits for QT-Viewer binary parsing.
+ * Custom error types and security/resource limits for Twixie binary parsing.
  */
 
 export const PARSER_LIMITS = {

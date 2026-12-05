@@ -27,7 +27,7 @@ export function getAssetExportFilename(asset) {
 export function buildExtractionReport(workspaceData, exportedAssets) {
   const exportedIds = new Set(exportedAssets.map((a) => a.id));
   return {
-    tool: "QT-Viewer",
+    tool: "Twixie",
     generatedAt: new Date().toISOString(),
     bundles: workspaceData.bundles.map((b) => ({
       fileName: b.fileName,
@@ -88,7 +88,7 @@ export function buildExportZipBytes(assets, workspaceData = null, includeReport 
 
   if (includeReport && workspaceData) {
     const report = buildExtractionReport(workspaceData, extractable);
-    files["qt-viewer-extraction-report.json"] = new TextEncoder().encode(JSON.stringify(report, null, 2));
+    files["twixie-extraction-report.json"] = new TextEncoder().encode(JSON.stringify(report, null, 2));
   }
 
   return zipSync(files, { level: 6 });

@@ -1,172 +1,18 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="dark">
-  <meta name="description" content="QT-Viewer is a browser-based Unity AssetBundle (.unity3d, .bundle) parser, inspector, previewer, and exporter.">
-  <title>QT-Viewer — Unity AssetBundle Inspector</title>
-  <link rel="icon" type="image/png" href="./assets/logo.png">
-  <link rel="stylesheet" href="./styles/app.css">
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "./vendor/three/three.module.js"
-      }
-    }
-  </script>
-</head>
-<body>
-  <div id="app-shell">
-    <header class="app-header">
-      <div class="brand-group">
-        <img src="./assets/logo.png" alt="QT-Viewer" class="brand-logo" width="32" height="32">
-        <div class="brand-titles">
-          <h1>QT-Viewer</h1>
-          <span class="brand-sub">Unity AssetBundle Inspector</span>
-        </div>
-      </div>
-
-      <div class="header-bundle-meta">
-        <label for="bundle-select" class="visually-hidden">Active bundle</label>
-        <select id="bundle-select" class="header-select" hidden aria-label="Switch loaded bundle"></select>
-        <span id="bundle-name-label" class="bundle-name-pill">No bundle loaded</span>
-        <span id="bundle-status-badge" class="status-badge status-idle">Idle</span>
-      </div>
-
-      <div class="header-actions">
-        <input type="file" id="file-input" multiple accept=".unity3d,.bundle,.assets" hidden>
-        <button type="button" id="btn-open-bundle" class="btn btn-primary">Open Bundle</button>
-        <button type="button" id="btn-cancel-load" class="btn btn-danger" hidden>Cancel</button>
-        <button type="button" id="btn-export-selected" class="btn" disabled>Export Selected (0)</button>
-        <button type="button" id="btn-export-all" class="btn" disabled>Export All ZIP</button>
-        <label class="report-toggle">
-          <input type="checkbox" id="chk-include-report" checked>
-          <span>Include Report</span>
-        </label>
-        <button type="button" id="btn-clear-workspace" class="btn btn-ghost" disabled>Clear</button>
-      </div>
-    </header>
-
-    <div id="workspace-grid">
-      <!-- A. Asset Browser -->
-      <nav id="browser-pane" aria-label="Asset Browser">
-        <details id="bundle-info-details" class="bundle-info-box" open>
-          <summary>Bundle Information</summary>
-          <dl id="bundle-info-dl" class="kv-list">
-            <dt>Status</dt><dd>Awaiting file</dd>
-          </dl>
-        </details>
-
-        <search class="browser-filters">
-          <div class="filter-row">
-            <label for="asset-search" class="visually-hidden">Search assets</label>
-            <input type="search" id="asset-search" placeholder="Filter by name, class, or PathID..." autocomplete="off">
-          </div>
-          <div class="filter-row filter-row-split">
-            <label for="sf-filter" class="visually-hidden">Filter by serialized file</label>
-            <select id="sf-filter" aria-label="Serialized file filter">
-              <option value="all">All Serialized Files</option>
-            </select>
-            <label for="status-filter" class="visually-hidden">Filter by extraction status</label>
-            <select id="status-filter" aria-label="Extraction status filter">
-              <option value="all">All Statuses</option>
-              <option value="extracted">Extractable</option>
-              <option value="metadata_only">Metadata Only</option>
-            </select>
-          </div>
-          <div id="category-tabs" class="category-chips" role="group" aria-label="Asset categories"></div>
-        </search>
-
-        <div class="asset-list-header">
-          <label class="select-all-label">
-            <input type="checkbox" id="chk-select-visible" disabled>
-            <span id="asset-count-label">0 assets</span>
-          </label>
-          <span class="asset-list-hint">Select for ZIP export</span>
-        </div>
-
-        <div id="asset-list-scroll" class="asset-list-scroll">
-          <table class="asset-table">
-            <caption class="visually-hidden">Extracted and metadata-only assets</caption>
-            <thead>
-              <tr>
-                <th scope="col" class="col-check"><span class="visually-hidden">Select</span></th>
-                <th scope="col">Name</th>
-                <th scope="col">Type</th>
-                <th scope="col" class="col-size">Size</th>
-              </tr>
-            </thead>
-            <tbody id="asset-table-body"></tbody>
-          </table>
-          <div id="asset-list-more" class="asset-list-more" hidden>
-            <button type="button" id="btn-show-more" class="btn btn-sm">Show more assets</button>
-          </div>
-        </div>
-      </nav>
-
-      <!-- B. Preview Workspace -->
-      <main id="preview-pane" tabindex="-1">
-        <div id="drop-overlay" class="drop-overlay" hidden>
-          <div class="drop-overlay-card">Drop Unity AssetBundle file(s) to inspect locally</div>
-        </div>
-
-        <section id="empty-state" class="empty-state" aria-label="Welcome">
-          <div class="empty-card">
-            <img src="./assets/logo.png" alt="" width="56" height="56">
-            <h2>Load a Unity AssetBundle</h2>
-            <p>Drag and drop <code>.unity3d</code> or <code>.bundle</code> files anywhere in this window, or browse local files.</p>
-            <button type="button" id="btn-empty-open" class="btn btn-primary">Choose Local Bundle</button>
-            <ul class="capability-list">
-              <li><strong>Containers:</strong> UnityFS (None, LZMA, LZ4, LZ4HC), UnityRaw, UnityWeb (LZMA)</li>
-              <li><strong>Previews:</strong> Texture2D &amp; Sprite (2D zoom/pan), Mesh &amp; Material (WebGL 3D), AudioClip, TextAsset</li>
-              <li><strong>Local &amp; Private:</strong> 100% client-side Web Worker parsing; no files leave your device</li>
-            </ul>
-          </div>
-        </section>
-
-        <section id="loading-state" class="loading-state" hidden aria-label="Loading bundle">
-          <div class="loading-card">
-            <h2 id="loading-title">Processing AssetBundle</h2>
-            <p id="loading-detail" class="loading-detail">Preparing worker...</p>
-            <label for="loading-progress" class="visually-hidden">Bundle parsing progress</label>
-            <progress id="loading-progress" max="100" value="0"></progress>
-            <ol id="loading-stages" class="stage-list">
-              <li data-stage="reading">Reading file</li>
-              <li data-stage="identifying">Identifying format</li>
-              <li data-stage="decompressing">Decompressing bundle</li>
-              <li data-stage="parsing_serialized">Parsing serialized files</li>
-              <li data-stage="extracting">Extracting assets</li>
-              <li data-stage="ready">Ready</li>
-            </ol>
-          </div>
-        </section>
-
-        <section id="error-state" class="error-state" hidden aria-label="Bundle error">
-          <div class="error-card">
-            <h2 id="error-title">Unable to Parse Bundle</h2>
-            <p id="error-message"></p>
-            <button type="button" id="btn-error-reset" class="btn">Dismiss</button>
-          </div>
-        </section>
-
-        <div id="preview-mount" class="preview-mount" hidden></div>
-      </main>
-
-      <!-- C. Object Inspector -->
-      <aside id="inspector-pane" aria-label="Object Inspector">
-        <div class="inspector-header">
-          <h2>Object Inspector</h2>
-        </div>
-        <div id="inspector-content" class="inspector-content">
-          <p class="inspector-empty">Select an asset from the Asset Browser to inspect its properties, metadata, and dependencies.</p>
-        </div>
-      </aside>
-    </div>
-
-    <div id="live-status" class="visually-hidden" role="status" aria-live="polite"></div>
-  </div>
-
-  <script type="module" src="./src/app/main.js"></script>
-</body>
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      name="description"
+      content="Twixie inspects Unity AssetBundles locally in your browser. Preview and export extracted assets without uploading files."
+    />
+    <link rel="icon" type="image/png" href="%BASE_URL%Glossy%20Twixie%20Cube%20Mascot%20Logo.png" />
+    <title>Twixie | Unity AssetBundle Studio</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>

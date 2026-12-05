@@ -3,19 +3,23 @@
  */
 
 import { BinaryReader } from "../core/binary-reader.js";
+import { detectSpineVersion } from "./spine-utils.js";
 
 const utf8Decoder = new TextDecoder("utf-8", { fatal: false });
 
 export function parseTextAsset(objEntry, serializedFile) {
-  let rawObj = serializedFile.deserializeObject(objEntry);
-  if (!rawObj) {
-    try {
-      const reader = new BinaryReader(serializedFile.getObjectBytes(objEntry), serializedFile.endian);
-      const m_Name = reader.readAlignedString();
-      const len = reader.readInt32();
-      const bytes = len > 0 && len <= reader.remaining ? reader.readBytes(len, true) : new Uint8Array(0);
-      rawObj = { m_Name, m_Script: bytes };
-    } catch (_) {
+  let rawObj;
+  try {
+    const reader = new BinaryReader(serializedFile.getObjectBytes(objEntry), serializedFile.endian);
+    const m_Name = reader.readAlignedString();
+    const len = reader.readInt32();
+    if (len < 0 || len > reader.remaining) {
+      throw new Error(`Invalid TextAsset payload length ${len}.`);
+    }
+    rawObj = { m_Name, m_Script: reader.readBytes(len, true) };
+  } catch (_) {
+    rawObj = serializedFile.deserializeObject(objEntry);
+    if (!rawObj) {
       return {
         name: `TextAsset_${objEntry.pathId}`,
         category: "TextAsset",
@@ -43,17 +47,23 @@ export function parseTextAsset(objEntry, serializedFile) {
     textContent = "";
   }
 
-  const ext = inferTextExtension(name, textContent, isBinary).replace(/^\./, "");
+  const isSpineSkeleton = isSpineSkeletonPayload(name, scriptBytes, isBinary);
+  const isSpineAtlas = /\.atlas(?:\.txt)?$/i.test(name);
+  const ext = isSpineSkeleton
+    ? "skel"
+    : isSpineAtlas
+      ? "atlas"
+      : inferTextExtension(name, textContent, isBinary).replace(/^\./, "");
 
   return {
     name,
     category: "TextAsset",
     extracted: true,
     extension: ext || "txt",
-    mimeType: isBinary ? "application/octet-stream" : "text/plain; charset=utf-8",
+    mimeType: isBinary || isSpineSkeleton ? "application/octet-stream" : "text/plain; charset=utf-8",
     exportBytes: scriptBytes,
     previewData: {
-      kind: "text",
+      kind: isSpineSkeleton ? "spine-skeleton" : "text",
       isBinary,
       text: textContent,
       rawBytes: scriptBytes,
@@ -66,6 +76,12 @@ export function parseTextAsset(objEntry, serializedFile) {
       lineCount: textContent ? textContent.split(/\r?\n/).length : 0
     }
   };
+}
+
+function isSpineSkeletonPayload(name, bytes, isBinary) {
+  if (/\.skel(?:\.bytes)?$/i.test(name)) return true;
+  if (!isBinary) return false;
+  return detectSpineVersion(bytes, { allowHeaderScan: false }) !== null;
 }
 
 function detectBinaryPayload(bytes) {

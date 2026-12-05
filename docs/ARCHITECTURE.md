@@ -1,34 +1,47 @@
-# QT-Viewer Architecture
+# Twixie architecture
 
-## Overview
+Twixie is a static React application around the existing browser-side Unity AssetBundle parser. The UI is built with React and TypeScript; the validated binary parsing, extraction, and preview modules remain ES modules written in JavaScript.
 
-QT-Viewer separates binary parsing, asset decoding, UI state, preview rendering, and archive export into independent ES modules with no runtime build step.
+## Application structure
 
-## Parsing Pipeline
+- `index.html` is the Vite entry document.
+- `src/main.tsx` mounts the React application and loads the Clerk provider only when a valid publishable key is configured.
+- `src/App.tsx` coordinates workspace state, file loading, global drag and drop, progress, selection, filters, and exports.
+- `src/components/AssetBrowser.tsx` renders bundle details, search, filters, categories, and the asset list.
+- `src/components/AssetPreview.tsx` selects and mounts a previewer. Mesh, material, and Spine preview code is loaded only when selected.
+- `src/components/ObjectInspector.tsx` presents metadata, object fields, and in-bundle dependency navigation.
+- `src/components/ui/` contains the shadcn/ui components used by the interface. `src/index.css` defines design tokens and styles shared by the UI and existing imperative previewers.
 
-1. **Stage 1 — File Identification (`src/core/bundle-parser.js`)**
-   - `identifyBundle` / `inspectBundleHeader` validates the null-terminated bundle signature (`UnityFS`, `UnityWeb`, `UnityRaw`, `UnityArchive`), format version, Unity player version, and engine version.
-2. **Stage 2 — Decompression (`src/core/decompressor.js`)**
-   - `decompressBlock` dispatches `None (0)`, `LZMA (1)` (prepends the 8-byte LE uncompressed size expected by `vendor/lzma-decoder.js` onto UnityFS's 5-byte property prefix), and `LZ4 / LZ4HC (2 / 3)` (bounds-checked raw LZ4 block decoder).
-   - `decompressStandardLzma` handles legacy `UnityWeb` streams with 13-byte `.lzma` headers.
-3. **Stage 3 — Bundle Directory Extraction (`src/core/bundle-parser.js`)**
-   - Parses UnityFS block tables (`uncompressedSize`, `compressedSize`, `flags`) and directory entries (`offset`, `size`, `flags`, `path`), honoring UnityFS v7+ 16-byte alignment and `kBlockInfoNeedPaddingAtStart` (`0x200`).
-4. **Stage 4 — SerializedFile Parsing (`src/core/serialized-file-parser.js` & `src/core/typetree-reader.js`)**
-   - Parses SerializedFile headers (v9–v22+), endianness, Unity version, target platform, type registry, TypeTree node tables (resolving both local string buffers and Unity's `0x80000000` CommonString table), object table (`pathId`, `byteOffset`, `byteSize`, `typeId`/`classId`), script types, and external references.
-5. **Stage 5 — Asset Extraction (`src/core/asset-extractor.js` & `src/parsers/*`)**
-   - Indexes `.resS` / `.resource` entries for external streaming payloads.
-   - Extracts `Texture2D` first so dependent `Sprite` and `Material` records can crop or bind decoded textures.
-   - Converts `Texture2D` and `Sprite` payloads to upright RGBA8888 and PNG (`src/utils/png-encoder.js`).
-   - Converts `Mesh` vertex/index streams to Three.js right-handed coordinates and Wavefront `.obj`.
-   - Inspects `AudioClip` containers (`WAV`, `Ogg`, `MP3`, and `FSB5`).
-   - Safely extracts `TextAsset` bytes and UTF-8 text, and records metadata/PPtr dependencies for non-extractable types.
+## Parsing and extraction pipeline
 
-## Security & Reliability Model
+1. `src/app/bundle-loader.js` creates a module Web Worker and transfers the selected browser file.
+2. `src/workers/parser-worker.js` reads the file and invokes `extractBundleAssets`.
+3. `src/core/bundle-parser.js` identifies and decompresses UnityFS, UnityWeb, and UnityRaw containers.
+4. `src/core/serialized-file-parser.js` and `src/core/typetree-reader.js` parse serialized objects and references.
+5. `src/core/asset-extractor.js` dispatches supported objects to `src/parsers/`.
+6. `src/previewers/` renders texture, mesh, material, audio, text, metadata, or Spine previews. Three.js and the version-matched Spine player runtime are loaded only when that preview is selected.
+7. `src/export/export-manager.js` sanitizes asset names and builds individual downloads or ZIP exports with an optional report.
 
-All user-supplied binary files are treated as untrusted input:
+The loader supports progress reporting, cancellation, and a main-thread fallback when a Worker cannot be initialized. The React preview host calls the previewer's cleanup function when its asset changes or the component unmounts.
 
-- **Bounds & Allocation Limits (`src/utils/errors.js`, `src/core/binary-reader.js`)**: Every read, seek, slice, block count, directory count, object count, TypeTree node count, and decompression output size is checked against explicit ceilings (`PARSER_LIMITS`).
-- **Off-Thread Execution & Cancellation (`src/workers/parser-worker.js`, `src/app/bundle-loader.js`)**: Parsing runs in a module Web Worker and checks an `AbortSignal` between blocks and objects.
-- **Safe Rendering (`src/previewers/text-preview.js`, `src/previewers/metadata-preview.js`)**: Extracted text and metadata are inserted via `.textContent`—never evaluated or injected as raw HTML/JS.
-- **No Code Execution / No Auto-Network**: Unity `MonoBehaviour` / `MonoScript` / `Shader` assets are never executed, and external asset references are never fetched over the network.
-- **Path Sanitization (`src/export/export-manager.js`)**: `sanitizeFilename` strips directory traversal (`..`) and illegal filesystem characters before building downloads or ZIP archives.
+Spine TextAssets are read directly from their SerializedFile object bytes so binary `.skel` data is never decoded and re-encoded as UTF-8. The player pairs the skeleton with an atlas and the image pages named by that atlas from the same bundle; versioned official runtimes are selected for Spine 3.8, 4.0, 4.1, and 4.2.
+
+## Authentication and configuration
+
+`src/lib/config.ts` reads `VITE_CLERK_PUBLISHABLE_KEY` (and optional `VITE_KOFI_URL`), and reports missing or malformed public configuration without preventing access to standard inspection and exports. `src/components/ClerkApplication.tsx` wraps the application in `ClerkProvider` with the Clerk shadcn theme and passes `user.publicMetadata.paid === true` into `App`. Sign-in, sign-up, and `UserButton` controls live in `ClerkAuthButtons.tsx` and load on demand.
+
+Only Clerk publishable keys belong in `VITE_` variables. Secret keys must never be exposed to the browser. Standard bundle parsing, non-Spine previews, and raw exports remain public; the interactive Spine animation viewer (`SpineProGate.tsx`) requires signing in and having `publicMetadata.paid === true`.
+
+## Security and reliability
+
+- Bundle files are untrusted binary input. Bounds checks and allocation ceilings are enforced in the parser and decompressor layers.
+- CPU-intensive parsing runs in a Worker and checks cancellation between parsing steps.
+- Extracted text and metadata are inserted as text content, not executable markup.
+- Unity scripts and shaders are never evaluated, and external object references are not fetched from the network.
+- Export filenames are sanitized before downloads and ZIP paths are created.
+- Bundle data stays in the browser. The application does not upload files.
+- Worker requests, DOM event listeners, object URLs, and WebGL resources must be cleaned up on cancellation or unmount.
+
+## Build and hosting
+
+Vite produces a static `dist/` directory. The app is configured for both Netlify (`netlify.toml`, serving from `/` at `https://twixies.netlify.app`) and GitHub Pages (`.github/workflows/deploy.yml`). `VITE_BASE_PATH` defaults to `/`; project Pages builds use `/<repository-name>/`, while Netlify and custom-domain builds use `/`. Visitors arriving on `dwaynejhonson69.github.io` are shown a migration dialog with a **Go there** link to `https://twixies.netlify.app`. The deployed app has no server-side runtime requirement.

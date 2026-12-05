@@ -3,9 +3,21 @@ import assert from "node:assert/strict";
 import { unzipSync } from "../vendor/fflate.js";
 
 import { parseAssetBundle } from "../src/core/bundle-parser.js";
+import { looksLikeSerializedFile, parseSerializedFile } from "../src/core/serialized-file-parser.js";
 import { extractBundleAssets } from "../src/core/asset-extractor.js";
 import { decodeTextureToRgba } from "../src/parsers/texture-decoders.js";
-import { buildExportZipBytes, sanitizeFilename } from "../src/export/export-manager.js";
+import {
+  buildExportZipBytes,
+  getAssetExportFilename,
+  sanitizeFilename
+} from "../src/export/export-manager.js";
+import { parseTextAsset } from "../src/parsers/text-parser.js";
+import {
+  detectSpineVersion,
+  findSpineCompanions,
+  recomputeScaledAtlasMeshes,
+  rescaleAtlasTextForTextures
+} from "../src/parsers/spine-utils.js";
 import {
   BinaryWriter,
   buildSerializedFileFixture,
@@ -111,6 +123,136 @@ function buildWavBytes(sampleRate = 8000, samples = 100) {
   return buf;
 }
 
+test("TextAsset extraction preserves Spine binary bytes and extensions", () => {
+  const spineBytes = new Uint8Array([
+    7, 0x34, 0x2e, 0x31, 0x2e, 0x31, 0x39, 0,
+    0xff, 0x81, 0x00, 0x7f
+  ]);
+  const serializedFile = {
+    endian: "little",
+    getObjectBytes: () => buildTextAssetBytes("skeleton", spineBytes),
+    deserializeObject: () => {
+      throw new Error("Binary-safe extraction should read the original object bytes.");
+    }
+  };
+  const skeleton = parseTextAsset({ pathId: "7" }, serializedFile);
+
+  assert.equal(skeleton.extension, "skel");
+  assert.equal(skeleton.previewData.kind, "spine-skeleton");
+  assert.deepEqual(skeleton.exportBytes, spineBytes);
+  assert.equal(getAssetExportFilename({ name: "skeleton", extension: skeleton.extension }), "skeleton.skel");
+
+  const atlasBytes = new TextEncoder().encode("skeleton.png\nsize: 128, 128\nformat: RGBA8888\n");
+  const atlas = parseTextAsset(
+    { pathId: "8" },
+    { ...serializedFile, getObjectBytes: () => buildTextAssetBytes("skeleton.atlas", atlasBytes) }
+  );
+  assert.equal(atlas.extension, "atlas");
+  assert.deepEqual(atlas.exportBytes, atlasBytes);
+  assert.equal(getAssetExportFilename({ name: atlas.name, extension: atlas.extension }), "skeleton.atlas");
+
+  const plainTextBytes = new TextEncoder().encode("Release 1.0.0\nNothing binary here.");
+  const plainText = parseTextAsset(
+    { pathId: "9" },
+    { ...serializedFile, getObjectBytes: () => buildTextAssetBytes("readme", plainTextBytes) }
+  );
+  assert.equal(plainText.extension, "txt");
+  assert.equal(plainText.previewData.kind, "text");
+});
+
+test("detectSpineVersion and findSpineCompanions handle 3.8, 4.x, multi-page, and missing assets", () => {
+  // Spine 4.1 binary header: 8-byte hash + varint(7) + "4.1.19" + printable byte 'A' (0x41)
+  const v41 = new Uint8Array([
+    0xce, 0x88, 0xa1, 0x50, 0xe9, 0x0d, 0x14, 0xcc,
+    7, 0x34, 0x2e, 0x31, 0x2e, 0x31, 0x39, 0x41
+  ]);
+  assert.equal(detectSpineVersion(v41), "4.1");
+
+  // Spine 3.8 binary header: varint(5) + "hash" + varint(7) + "3.8.99"
+  const v38 = new Uint8Array([
+    5, 0x68, 0x61, 0x73, 0x68,
+    7, 0x33, 0x2e, 0x38, 0x2e, 0x39, 0x39, 0x00
+  ]);
+  assert.equal(detectSpineVersion(v38), "3.8");
+
+  const skeleton = {
+    id: "sf#1",
+    name: "hero.skel",
+    serializedFile: "CAB-1",
+    extracted: true,
+    extension: "skel",
+    exportBytes: v41
+  };
+  const atlas = {
+    id: "sf#2",
+    name: "hero.atlas",
+    serializedFile: "CAB-1",
+    extracted: true,
+    extension: "atlas",
+    exportBytes: new TextEncoder().encode("hero.png\nsize: 64,64\n\nhero_2.png\nsize: 32,32\n")
+  };
+  const tex1 = {
+    id: "sf#3",
+    name: "hero",
+    className: "Texture2D",
+    serializedFile: "CAB-1",
+    extracted: true,
+    exportBytes: new Uint8Array([1])
+  };
+  const tex2 = {
+    id: "sf#4",
+    name: "hero_2",
+    className: "Texture2D",
+    serializedFile: "CAB-1",
+    extracted: true,
+    exportBytes: new Uint8Array([2])
+  };
+
+  const companions = findSpineCompanions(skeleton, [skeleton, atlas, tex1, tex2]);
+  assert.equal(companions.atlas, atlas);
+  assert.equal(companions.textures.get("hero.png"), tex1);
+  assert.equal(companions.textures.get("hero_2.png"), tex2);
+
+  assert.throws(
+    () => findSpineCompanions(skeleton, [skeleton, atlas, tex1]),
+    /missing the texture page: hero_2\.png/i
+  );
+  assert.throws(
+    () => findSpineCompanions(skeleton, [skeleton, tex1, tex2]),
+    /No matching \.atlas/i
+  );
+});
+
+test("recomputeScaledAtlasMeshes and rescaleAtlasTextForTextures fix downscaled Texture2D atlases", () => {
+  const page = {
+    width: 4096,
+    height: 4096,
+    texture: {
+      getImage: () => ({ width: 1024, height: 1024 })
+    }
+  };
+  let updatedWith = null;
+  const attachment = {
+    region: { page },
+    updateRegion() {
+      updatedWith = page.texture.getImage();
+    }
+  };
+
+  recomputeScaledAtlasMeshes({
+    skins: [{ attachments: [{ Chair_Lv1: attachment }] }]
+  });
+  assert.deepEqual(updatedWith, { width: 4096, height: 4096 });
+
+  const scaled = rescaleAtlasTextForTextures(
+    "hero_2.png\nsize: 4096, 4096\nfilter: Linear,Linear\nprop/Chair\n  bounds: 1112, 808, 2012, 912\n  offsets: 168, 0, 2180, 1640\n",
+    new Map([["hero_2.png", { previewData: { width: 1024, height: 1024 } }]])
+  );
+  assert.match(scaled, /^size: 1024, 1024$/m);
+  assert.match(scaled, /^\s+bounds: 278, 202, 503, 228$/m);
+  assert.match(scaled, /^\s+offsets: 42, 0, 545, 410$/m);
+});
+
 function buildAudioClipBytes(name, wavBytes) {
   const w = new BinaryWriter("little");
   w.writeAlignedString(name);
@@ -147,6 +289,15 @@ function buildMaterialBytes(name, texPathId) {
   w.writeFloat32(1); w.writeFloat32(0.5); w.writeFloat32(0.25); w.writeFloat32(1);
   return w.toUint8Array();
 }
+
+test("detects Unity 2022 SerializedFiles using the extended version-22 header", () => {
+  const serializedFile = buildSerializedFileFixture({ version: 22 });
+  new DataView(serializedFile.buffer).setUint32(0, 0, false);
+
+  assert.equal(new DataView(serializedFile.buffer).getUint32(0, false), 0);
+  assert.equal(looksLikeSerializedFile(serializedFile, true), true);
+  assert.equal(parseSerializedFile(serializedFile).version, 22);
+});
 
 test("End-to-end SerializedFile + Texture2D + Sprite + Mesh + Material + AudioClip + TextAsset + ZIP export", () => {
   // 4x2 RGBA32 texture: top-half red (stored bottom-up in Unity -> rows 0..0 blue, rows 1..1 red)
@@ -425,8 +576,9 @@ test("End-to-end SerializedFile + Texture2D + Sprite + Mesh + Material + AudioCl
   const zipBytes = buildExportZipBytes(result.assets, { bundles: [result.bundle], assets: result.assets }, true);
 
   const unzipped = unzipSync(zipBytes);
-  assert.ok(unzipped["qt-viewer-extraction-report.json"]);
-  const report = JSON.parse(new TextDecoder().decode(unzipped["qt-viewer-extraction-report.json"]));
+  assert.ok(unzipped["twixie-extraction-report.json"]);
+  const report = JSON.parse(new TextDecoder().decode(unzipped["twixie-extraction-report.json"]));
+  assert.equal(report.tool, "Twixie");
   assert.equal(report.summary.extractedFilesExported, 7);
   assert.equal(report.summary.metadataOnlyObjects, 1);
   assert.ok(unzipped["Textures/inline_tex.png"]);

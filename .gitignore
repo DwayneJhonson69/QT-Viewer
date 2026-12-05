@@ -10,6 +10,8 @@ Tools/
 *.resS
 *.png
 !assets/logo.png
+!public/Glossy Twixie Cube Mascot Logo.png
+!public/kofi-button.png
 *.webp
 *.jpg
 *.jpeg
@@ -27,6 +29,7 @@ Tools/
 *.swo
 .env
 .env.*
+!.env.example
 *.log
 
 # Python cache
@@ -37,6 +40,7 @@ __pycache__/
 
 # Node / OS
 node_modules/
+dist/
 .DS_Store
 Thumbs.db
 desktop.ini

@@ -90,7 +90,7 @@ export function parseAssetBundle(input, options = {}) {
 
   if (header.signature === "UnityArchive") {
     throw new UnsupportedFormatError(
-      "UnityArchive format detected. UnityArchive container unpacking is not currently supported in QT-Viewer.",
+      "UnityArchive format detected. UnityArchive container unpacking is not currently supported in Twixie.",
       { header }
     );
   }

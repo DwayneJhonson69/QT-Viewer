@@ -271,7 +271,7 @@ function extractAttribute(view, byteLen, vertexCount, channel, streamInfo, outDi
 }
 
 export function exportMeshToObj(name, positions, normals, uvs, indices, subMeshes = [], indexFormat = 0) {
-  const lines = [`# Exported by QT-Viewer`, `o ${name.replace(/\s+/g, "_")}`];
+  const lines = [`# Exported by Twixie`, `o ${name.replace(/\s+/g, "_")}`];
   const vCount = positions.length / 3;
 
   for (let i = 0; i < vCount; i++) {

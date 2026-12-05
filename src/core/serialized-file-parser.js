@@ -28,11 +28,12 @@ export function looksLikeSerializedFile(bytes, flagHint = false) {
   if (version < 9 || version > 32) return false;
   if (version >= 22) {
     if (bytes.byteLength < 48) return false;
+    const extendedMetadataSize = view.getUint32(20, false);
     const bigFileSize = view.getBigInt64(24, false);
     const bigDataOffset = view.getBigInt64(32, false);
     if (bigFileSize <= 0n || bigFileSize > BigInt(bytes.byteLength)) return false;
     if (bigDataOffset <= 0n || bigDataOffset > bigFileSize) return false;
-    return metadataSize > 0 && metadataSize < Number(bigFileSize);
+    return extendedMetadataSize > 0 && extendedMetadataSize < Number(bigFileSize);
   }
 
   if (fileSize === 0 || fileSize > bytes.byteLength) return false;

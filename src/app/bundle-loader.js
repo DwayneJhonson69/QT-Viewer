@@ -8,6 +8,7 @@ import { CancelledError } from "../utils/errors.js";
 export class BundleLoader {
   constructor() {
     this.worker = null;
+    this.activeWorkerReject = null;
     this.activeAbort = null;
     this.requestSeq = 0;
   }
@@ -20,9 +21,16 @@ export class BundleLoader {
       this.worker.postMessage({ type: "cancel" });
       this.worker.terminate();
       this.worker = null;
+      const rejectWorker = this.activeWorkerReject;
+      this.activeWorkerReject = null;
+      if (rejectWorker) rejectWorker(new CancelledError());
     }
   }
 
+  /**
+   * @param {File} file
+   * @param {(stage: string, percent: number, detail: string) => void} [onProgress]
+   */
   async loadFile(file, onProgress = () => {}) {
     this.cancel();
     const requestId = ++this.requestSeq;
@@ -55,7 +63,11 @@ export class BundleLoader {
       }
 
       this.worker = worker;
+      this.activeWorkerReject = reject;
       let settled = false;
+      const clearWorkerReject = () => {
+        if (this.activeWorkerReject === reject) this.activeWorkerReject = null;
+      };
 
       worker.onmessage = (event) => {
         const msg = event.data;
@@ -65,11 +77,13 @@ export class BundleLoader {
           onProgress(msg.stage, msg.percent, msg.detail);
         } else if (msg.type === "result") {
           settled = true;
+          clearWorkerReject();
           worker.terminate();
           if (this.worker === worker) this.worker = null;
           resolve(msg.result);
         } else if (msg.type === "error") {
           settled = true;
+          clearWorkerReject();
           worker.terminate();
           if (this.worker === worker) this.worker = null;
           const e = new Error(msg.error?.message || "Unknown worker error");
@@ -82,6 +96,7 @@ export class BundleLoader {
       worker.onerror = (ev) => {
         if (settled) return;
         settled = true;
+        clearWorkerReject();
         worker.terminate();
         if (this.worker === worker) this.worker = null;
         const err = new Error(ev.message || "Parser worker failed");
@@ -89,7 +104,15 @@ export class BundleLoader {
         reject(err);
       };
 
-      worker.postMessage({ type: "parse", requestId, file, fileName: file.name });
+      try {
+        worker.postMessage({ type: "parse", requestId, file, fileName: file.name });
+      } catch (error) {
+        settled = true;
+        clearWorkerReject();
+        worker.terminate();
+        if (this.worker === worker) this.worker = null;
+        reject(error);
+      }
     });
   }
 
@@ -97,14 +120,18 @@ export class BundleLoader {
     const controller = new AbortController();
     this.activeAbort = controller;
 
-    onProgress("reading", 2, `Reading ${file.name}...`);
-    const buf = await file.arrayBuffer();
-    if (controller.signal.aborted) throw new CancelledError();
+    try {
+      onProgress("reading", 2, `Reading ${file.name}...`);
+      const buf = await file.arrayBuffer();
+      if (controller.signal.aborted) throw new CancelledError();
 
-    return extractBundleAssets(new Uint8Array(buf), {
-      fileName: file.name,
-      signal: controller.signal,
-      onProgress
-    });
+      return extractBundleAssets(new Uint8Array(buf), {
+        fileName: file.name,
+        signal: controller.signal,
+        onProgress
+      });
+    } finally {
+      if (this.activeAbort === controller) this.activeAbort = null;
+    }
   }
 }
