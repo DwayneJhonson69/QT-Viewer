@@ -44,4 +44,4 @@ Only Clerk publishable keys belong in `VITE_` variables. Secret keys must never 
 
 ## Build and hosting
 
-Vite produces a static `dist/` directory built and hosted by Vercel (`vercel.json`, serving from `/` at `https://twixies.vercel.app`, with `api/__clerk.ts` proxying `/__clerk/*` to Clerk's Frontend API). GitHub Pages (`.github/workflows/deploy.yml`) deploys only the standalone static redirect page (`.github/pages/index.html`) pointing visitors to `https://twixies.vercel.app/`.
+Vite produces a static `dist/` directory built and hosted by Vercel (`vercel.json`, serving from `/` at `https://twixies.vercel.app`, with `api/clerk-proxy.ts` proxying `/__clerk/*` to Clerk's Frontend API). GitHub Pages (`.github/workflows/deploy.yml`) deploys only the standalone static redirect page (`.github/pages/index.html`) pointing visitors to `https://twixies.vercel.app/`.

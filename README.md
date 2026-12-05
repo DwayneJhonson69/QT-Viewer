@@ -90,7 +90,7 @@ Twixie is configured for **Vercel** (`https://twixies.vercel.app`) with a **GitH
 The repository includes `vercel.json`, which runs `npm run build` (`tsc --noEmit && vite build`), outputs `dist/`, and serves from `/`.
 
 1. Import the repository in Vercel (Framework Preset: **Vite**).
-2. In Vercel **Project Settings > Environment Variables**, set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (`pk_live_...`) and `CLERK_SECRET_KEY` (`sk_live_...`, used server-side only by `api/__clerk.ts` to proxy `/__clerk/*` requests to Clerk's Frontend API).
+2. In Vercel **Project Settings > Environment Variables**, set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (`pk_live_...`) and `CLERK_SECRET_KEY` (`sk_live_...`, used server-side only by `api/clerk-proxy.ts` to proxy `/__clerk/*` requests to Clerk's Frontend API).
 3. In your production Clerk Dashboard, set the app-origin proxy URL to `https://twixies.vercel.app/__clerk` and add `https://twixies.vercel.app` to allowed origins / domains.
 
 ### GitHub Pages (redirect page only)
