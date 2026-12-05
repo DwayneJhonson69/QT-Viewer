@@ -39,7 +39,7 @@ Open the Vite URL printed in the terminal. The Clerk key is optional for local u
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `VITE_CLERK_PUBLISHABLE_KEY` | No | Public Clerk publishable key (`pk_test_...` locally, `pk_live_...` on Netlify). |
+| `VITE_CLERK_PUBLISHABLE_KEY` / `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | No | Public Clerk publishable key (`pk_test_...` locally, `pk_live_...` on Vercel/Netlify). |
 | `VITE_KOFI_URL` | No | Optional Ko-fi URL override (defaults to `https://ko-fi.com/twixies`). |
 | `VITE_BASE_PATH` | No | Vite asset base path. Defaults to `/`; set to the project path for GitHub project Pages. |
 
@@ -93,9 +93,9 @@ The repository includes `netlify.toml`, which builds `dist/` with `VITE_BASE_PAT
 2. In Netlify **Site configuration > Environment variables**, set `VITE_CLERK_PUBLISHABLE_KEY` to your production Clerk publishable key (`pk_live_...`).
 3. Add `https://twixies.netlify.app` to your Clerk Dashboard allowed origins / domains.
 
-### GitHub Pages (redirects to Netlify)
+### GitHub Pages (redirects to Vercel)
 
-The repository includes `.github/workflows/deploy.yml`, which builds and deploys `dist/` to GitHub Pages on pushes to `main`. Visitors arriving on `dwaynejhonson69.github.io/twixie` see a notice dialog stating that the app is now at `https://twixies.netlify.app` (and that accounts and Pro access work as they are) with a **Go there** button.
+The repository includes `.github/workflows/deploy.yml`, which builds and deploys `dist/` to GitHub Pages on pushes to `main`. Visitors arriving on `dwaynejhonson69.github.io/twixie` see a notice dialog stating that the app is now at `https://twixies.vercel.app/` (and that accounts and Pro access work as they are) with a **Go there** button.
 
 The build is static and needs no server-side runtime.
 

@@ -13,9 +13,15 @@ test("resolveConfig validates VITE_CLERK_PUBLISHABLE_KEY and Ko-fi URL", () => {
   assert.equal(validConfig.clerkPublishableKey, "pk_test_local123");
   assert.equal(validConfig.kofiUrl, "https://ko-fi.com/twixies");
 
+  const nextPublicConfig = resolveConfig({
+    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_live_vercel123"
+  });
+  assert.equal(nextPublicConfig.clerkEnabled, true);
+  assert.equal(nextPublicConfig.clerkPublishableKey, "pk_live_vercel123");
+
   const missingConfig = resolveConfig({});
   assert.equal(missingConfig.clerkEnabled, false);
-  assert.match(missingConfig.clerkKeyError ?? "", /VITE_CLERK_PUBLISHABLE_KEY/);
+  assert.match(missingConfig.clerkKeyError ?? "", /NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY/);
 
   const invalidConfig = resolveConfig({
     VITE_CLERK_PUBLISHABLE_KEY: "sk_test_not_publishable"
@@ -24,7 +30,7 @@ test("resolveConfig validates VITE_CLERK_PUBLISHABLE_KEY and Ko-fi URL", () => {
   assert.match(invalidConfig.clerkKeyError ?? "", /pk_/);
 });
 
-test("getNetlifyRedirectUrl redirects GitHub Pages hosts to twixies.netlify.app", () => {
+test("getNetlifyRedirectUrl redirects GitHub Pages hosts to twixies.vercel.app", () => {
   assert.equal(
     getNetlifyRedirectUrl({
       hostname: "dwaynejhonson69.github.io",
@@ -32,7 +38,7 @@ test("getNetlifyRedirectUrl redirects GitHub Pages hosts to twixies.netlify.app"
       search: "",
       hash: ""
     }),
-    "https://twixies.netlify.app/"
+    "https://twixies.vercel.app/"
   );
   assert.equal(
     getNetlifyRedirectUrl({
@@ -41,11 +47,11 @@ test("getNetlifyRedirectUrl redirects GitHub Pages hosts to twixies.netlify.app"
       search: "?tab=1",
       hash: "#top"
     }),
-    "https://twixies.netlify.app/preview?tab=1#top"
+    "https://twixies.vercel.app/preview?tab=1#top"
   );
   assert.equal(
     getNetlifyRedirectUrl({
-      hostname: "twixies.netlify.app",
+      hostname: "twixies.vercel.app",
       pathname: "/",
       search: "",
       hash: ""

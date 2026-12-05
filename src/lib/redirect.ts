@@ -1,4 +1,4 @@
-export const NETLIFY_ORIGIN = "https://twixies.netlify.app";
+export const TARGET_ORIGIN = "https://twixies.vercel.app";
 export const GITHUB_PAGES_HOST = "dwaynejhonson69.github.io";
 
 interface LocationLike {
@@ -15,5 +15,5 @@ export function getNetlifyRedirectUrl(locationLike: LocationLike): string | null
 
   const normalizedPath = locationLike.pathname.replace(/^\/twixie(?=\/|$)/i, "") || "/";
   const path = normalizedPath.startsWith("/") ? normalizedPath : `/${normalizedPath}`;
-  return `${NETLIFY_ORIGIN}${path}${locationLike.search}${locationLike.hash}`;
+  return `${TARGET_ORIGIN}${path}${locationLike.search}${locationLike.hash}`;
 }
