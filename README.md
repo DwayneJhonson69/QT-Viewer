@@ -39,7 +39,7 @@ Open the Vite URL printed in the terminal. The Clerk key is optional for local u
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `VITE_CLERK_PUBLISHABLE_KEY` / `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | No | Public Clerk publishable key (`pk_test_...` locally, `pk_live_...` on Vercel/Netlify). |
+| `VITE_CLERK_PUBLISHABLE_KEY` / `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | No | Public Clerk publishable key (`pk_test_...` locally, `pk_live_...` on Vercel). |
 | `VITE_KOFI_URL` | No | Optional Ko-fi URL override (defaults to `https://ko-fi.com/twixies`). |
 | `VITE_BASE_PATH` | No | Vite asset base path. Defaults to `/`; set to the project path for GitHub project Pages. |
 
@@ -61,7 +61,7 @@ Never put `CLERK_SECRET_KEY` or other private credentials in a `VITE_` variable.
 
 Clerk integration is client-side. `ClerkProvider` is mounted only when `VITE_CLERK_PUBLISHABLE_KEY` is present and valid. Signed-out users see sign-in and sign-up buttons; signed-in users see the account menu, a **Pro** badge when `publicMetadata.paid === true`, and an explicit sign-out button. These controls are loaded on demand. A missing key does not block standard bundle inspection or exports, though signing in is required to pay for or play Spine animations.
 
-For production on Netlify (`https://twixies.netlify.app`), set `VITE_CLERK_PUBLISHABLE_KEY` (`pk_live_...`) in Netlify's **Site configuration > Environment variables** and add `https://twixies.netlify.app` to your Clerk Dashboard allowed origins. The publishable key is public; do not add a Clerk secret key to Netlify client variables or GitHub Actions.
+For production on Vercel (`https://twixies.vercel.app`), set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (or `VITE_CLERK_PUBLISHABLE_KEY`) to `pk_live_...` in Vercel's **Project Settings > Environment Variables** and add `https://twixies.vercel.app` to your Clerk Dashboard allowed origins. The publishable key is public; do not add a Clerk secret key to `VITE_` or `NEXT_PUBLIC_` variables or GitHub Actions.
 
 ## UI components and styling
 
@@ -81,17 +81,17 @@ For an offline static preview after building, `python server.py` serves `dist/` 
 
 The binary parsing and extraction modules remain JavaScript ES modules. The React application and app state are TypeScript; this keeps the tested parser implementation intact while adding a typed UI layer.
 
-## Netlify & GitHub Pages deployment
+## Vercel & GitHub Pages deployment
 
-Twixie supports both **Netlify** (`https://twixies.netlify.app`) and **GitHub Pages** (`.github/workflows/deploy.yml`).
+Twixie is configured for **Vercel** (`https://twixies.vercel.app`) with a **GitHub Pages** migration notice (`.github/workflows/deploy.yml`).
 
-### Netlify (`twixies.netlify.app`)
+### Vercel (`twixies.vercel.app`)
 
-The repository includes `netlify.toml`, which builds `dist/` with `VITE_BASE_PATH=/` and includes an SPA fallback redirect.
+The repository includes `vercel.json`, which runs `npm run build` (`tsc --noEmit && vite build`), outputs `dist/`, and serves from `/`.
 
-1. Connect the repository in Netlify (or deploy `dist/`).
-2. In Netlify **Site configuration > Environment variables**, set `VITE_CLERK_PUBLISHABLE_KEY` to your production Clerk publishable key (`pk_live_...`).
-3. Add `https://twixies.netlify.app` to your Clerk Dashboard allowed origins / domains.
+1. Import the repository in Vercel (Framework Preset: **Vite**).
+2. In Vercel **Project Settings > Environment Variables**, set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (or `VITE_CLERK_PUBLISHABLE_KEY`) to your production Clerk publishable key (`pk_live_...`).
+3. Add `https://twixies.vercel.app` to your Clerk Dashboard allowed origins / domains.
 
 ### GitHub Pages (redirects to Vercel)
 

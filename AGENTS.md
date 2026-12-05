@@ -55,5 +55,5 @@
 - Preserve existing functionality and inspect the current implementation before changing parser behavior.
 - Standard asset inspection, non-Spine previews, and raw exports must remain public; Clerk sign-in plus `publicMetadata.paid === true` gates only the Spine animation viewer.
 - Never add Clerk secret keys to source code, `VITE_` variables, or committed files.
-- Keep GitHub Pages and Netlify compatibility. Use `/` for Netlify/custom domains and `/<repository-name>/` for project Pages.
+- Keep GitHub Pages and Vercel compatibility. Use `/` for Vercel/custom domains and `/<repository-name>/` for project Pages.
 - Update this file when the architecture or development conventions materially change.

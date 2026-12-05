@@ -44,4 +44,4 @@ Only Clerk publishable keys belong in `VITE_` variables. Secret keys must never 
 
 ## Build and hosting
 
-Vite produces a static `dist/` directory. The app is configured for root-path static hosting (Vercel / Netlify via `netlify.toml`, serving from `/`) and GitHub Pages (`.github/workflows/deploy.yml`). `VITE_BASE_PATH` defaults to `/`; project Pages builds use `/<repository-name>/`, while Vercel, Netlify, and custom-domain builds use `/`. Visitors arriving on `dwaynejhonson69.github.io` are shown a migration dialog with a **Go there** link to `https://twixies.vercel.app/`. The deployed app has no server-side runtime requirement.
+Vite produces a static `dist/` directory. The app is configured for Vercel (`vercel.json`, serving from `/` at `https://twixies.vercel.app`) and GitHub Pages (`.github/workflows/deploy.yml`). `VITE_BASE_PATH` defaults to `/`; project Pages builds use `/<repository-name>/`, while Vercel and custom-domain builds use `/`. Visitors arriving on `dwaynejhonson69.github.io` are shown a migration dialog with a **Go there** link to `https://twixies.vercel.app/`. The deployed app has no server-side runtime requirement.
