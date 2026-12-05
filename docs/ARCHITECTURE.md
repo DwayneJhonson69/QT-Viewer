@@ -28,7 +28,7 @@ Spine TextAssets are read directly from their SerializedFile object bytes so bin
 
 ## Authentication and configuration
 
-`src/lib/config.ts` reads `VITE_CLERK_PUBLISHABLE_KEY` (and optional `VITE_KOFI_URL`), and reports missing or malformed public configuration without preventing access to standard inspection and exports. `src/components/ClerkApplication.tsx` wraps the application in `ClerkProvider` with the Clerk shadcn theme and passes `user.publicMetadata.paid === true` into `App`. Sign-in, sign-up, and `UserButton` controls live in `ClerkAuthButtons.tsx` and load on demand.
+`src/lib/config.ts` reads `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (and optional `VITE_KOFI_URL`), and reports missing or malformed public configuration without preventing access to standard inspection and exports. `src/components/ClerkApplication.tsx` wraps the application in `ClerkProvider` with the Clerk shadcn theme and passes `user.publicMetadata.paid === true` into `App`. Sign-in, sign-up, and `UserButton` controls live in `ClerkAuthButtons.tsx` and load on demand.
 
 Only Clerk publishable keys belong in `VITE_` variables. Secret keys must never be exposed to the browser. Standard bundle parsing, non-Spine previews, and raw exports remain public; the interactive Spine animation viewer (`SpineProGate.tsx`) requires signing in and having `publicMetadata.paid === true`.
 

@@ -39,29 +39,29 @@ Open the Vite URL printed in the terminal. The Clerk key is optional for local u
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `VITE_CLERK_PUBLISHABLE_KEY` / `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | No | Public Clerk publishable key (`pk_test_...` locally, `pk_live_...` on Vercel). |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | No | Public Clerk publishable key (`pk_test_...` locally, `pk_live_...` on Vercel). |
 | `VITE_KOFI_URL` | No | Optional Ko-fi URL override (defaults to `https://ko-fi.com/twixies`). |
 | `VITE_BASE_PATH` | No | Vite asset base path. Defaults to `/`; set to the project path for GitHub project Pages. |
 
 Add your local Clerk publishable key to `.env.local`:
 
 ```env
-VITE_CLERK_PUBLISHABLE_KEY=pk_test_your_local_publishable_key
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_your_local_publishable_key
 ```
 
-Never put `CLERK_SECRET_KEY` or other private credentials in a `VITE_` variable. Vite exposes `VITE_` values to the browser.
+Never put `CLERK_SECRET_KEY` or other private credentials in `VITE_` or `NEXT_PUBLIC_` variables, as Vite exposes them to the browser.
 
 ## Clerk setup
 
 1. Create or select a Clerk application in the Clerk Dashboard.
-2. Copy your local publishable key (`pk_test_...`) into `.env.local` as `VITE_CLERK_PUBLISHABLE_KEY`.
+2. Copy your local publishable key (`pk_test_...`) into `.env.local` as `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`.
 3. Restart the Vite development server.
 4. Configure allowed origins and sign-in methods in the Clerk Dashboard.
 5. To unlock the Pro Spine animation viewer for a user after payment, set `{"paid": true}` in that user's Clerk `publicMetadata`.
 
-Clerk integration is client-side. `ClerkProvider` is mounted only when `VITE_CLERK_PUBLISHABLE_KEY` is present and valid. Signed-out users see sign-in and sign-up buttons; signed-in users see the account menu, a **Pro** badge when `publicMetadata.paid === true`, and an explicit sign-out button. These controls are loaded on demand. A missing key does not block standard bundle inspection or exports, though signing in is required to pay for or play Spine animations.
+Clerk integration is client-side. `ClerkProvider` is mounted only when `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` is present and valid. Signed-out users see sign-in and sign-up buttons; signed-in users see the account menu, a **Pro** badge when `publicMetadata.paid === true`, and an explicit sign-out button. These controls are loaded on demand. A missing key does not block standard bundle inspection or exports, though signing in is required to pay for or play Spine animations.
 
-For production on Vercel (`https://twixies.vercel.app`), set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (or `VITE_CLERK_PUBLISHABLE_KEY`) to `pk_live_...` in Vercel's **Project Settings > Environment Variables** and add `https://twixies.vercel.app` to your Clerk Dashboard allowed origins. The publishable key is public; do not add a Clerk secret key to `VITE_` or `NEXT_PUBLIC_` variables or GitHub Actions.
+For production on Vercel (`https://twixies.vercel.app`), set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (`pk_live_...`) in Vercel's **Project Settings > Environment Variables** and add `https://twixies.vercel.app` to your Clerk Dashboard allowed origins. The publishable key is public; do not add a Clerk secret key to `VITE_` or `NEXT_PUBLIC_` variables or GitHub Actions.
 
 ## UI components and styling
 
@@ -90,7 +90,7 @@ Twixie is configured for **Vercel** (`https://twixies.vercel.app`) with a **GitH
 The repository includes `vercel.json`, which runs `npm run build` (`tsc --noEmit && vite build`), outputs `dist/`, and serves from `/`.
 
 1. Import the repository in Vercel (Framework Preset: **Vite**).
-2. In Vercel **Project Settings > Environment Variables**, set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (or `VITE_CLERK_PUBLISHABLE_KEY`) to your production Clerk publishable key (`pk_live_...`).
+2. In Vercel **Project Settings > Environment Variables**, set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` to your production Clerk publishable key (`pk_live_...`).
 3. Add `https://twixies.vercel.app` to your Clerk Dashboard allowed origins / domains.
 
 ### GitHub Pages (redirects to Vercel)

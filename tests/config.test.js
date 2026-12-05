@@ -4,27 +4,21 @@ import assert from "node:assert/strict";
 import { resolveConfig } from "../src/lib/config.ts";
 import { getNetlifyRedirectUrl } from "../src/lib/redirect.ts";
 
-test("resolveConfig validates VITE_CLERK_PUBLISHABLE_KEY and Ko-fi URL", () => {
+test("resolveConfig validates NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY and Ko-fi URL", () => {
   const validConfig = resolveConfig({
-    VITE_CLERK_PUBLISHABLE_KEY: "pk_test_local123"
+    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_live_vercel123"
   });
   assert.equal(validConfig.clerkEnabled, true);
   assert.equal(validConfig.clerkKeyError, null);
-  assert.equal(validConfig.clerkPublishableKey, "pk_test_local123");
+  assert.equal(validConfig.clerkPublishableKey, "pk_live_vercel123");
   assert.equal(validConfig.kofiUrl, "https://ko-fi.com/twixies");
-
-  const nextPublicConfig = resolveConfig({
-    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_live_vercel123"
-  });
-  assert.equal(nextPublicConfig.clerkEnabled, true);
-  assert.equal(nextPublicConfig.clerkPublishableKey, "pk_live_vercel123");
 
   const missingConfig = resolveConfig({});
   assert.equal(missingConfig.clerkEnabled, false);
   assert.match(missingConfig.clerkKeyError ?? "", /NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY/);
 
   const invalidConfig = resolveConfig({
-    VITE_CLERK_PUBLISHABLE_KEY: "sk_test_not_publishable"
+    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "sk_test_not_publishable"
   });
   assert.equal(invalidConfig.clerkEnabled, false);
   assert.match(invalidConfig.clerkKeyError ?? "", /pk_/);

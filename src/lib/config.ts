@@ -1,5 +1,4 @@
 export interface RawConfigEnv {
-  VITE_CLERK_PUBLISHABLE_KEY?: string;
   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?: string;
   VITE_KOFI_URL?: string;
 }
@@ -15,15 +14,12 @@ export interface AppConfig {
 const DEFAULT_KOFI_URL = "https://ko-fi.com/twixies";
 
 export function resolveConfig(env: RawConfigEnv): AppConfig {
-  const clerkPublishableKey =
-    env.VITE_CLERK_PUBLISHABLE_KEY?.trim() ||
-    env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim() ||
-    "";
+  const clerkPublishableKey = env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim() ?? "";
   const clerkKeyError = !clerkPublishableKey
-    ? "Set VITE_CLERK_PUBLISHABLE_KEY or NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY to enable sign-in."
+    ? "Set NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY to enable sign-in."
     : clerkPublishableKey.startsWith("pk_")
       ? null
-      : "Clerk publishable key must begin with pk_.";
+      : "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY must begin with pk_.";
 
   const rawKofiUrl = env.VITE_KOFI_URL?.trim();
   const kofiUrl = rawKofiUrl && /^https:\/\//i.test(rawKofiUrl) ? rawKofiUrl : DEFAULT_KOFI_URL;
