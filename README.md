@@ -93,9 +93,9 @@ The repository includes `vercel.json`, which runs `npm run build` (`tsc --noEmit
 2. In Vercel **Project Settings > Environment Variables**, set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (`pk_live_...`) and `CLERK_SECRET_KEY` (`sk_live_...`, used server-side only by `api/__clerk.ts` to proxy `/__clerk/*` requests to Clerk's Frontend API).
 3. In your production Clerk Dashboard, set the app-origin proxy URL to `https://twixies.vercel.app/__clerk` and add `https://twixies.vercel.app` to allowed origins / domains.
 
-### GitHub Pages (redirects to Vercel)
+### GitHub Pages (redirect page only)
 
-The repository includes `.github/workflows/deploy.yml`, which builds and deploys `dist/` to GitHub Pages on pushes to `main`. Visitors arriving on `dwaynejhonson69.github.io/twixie` see a notice dialog stating that the app is now at `https://twixies.vercel.app/` (and that accounts and Pro access work as they are) with a **Go there** button.
+The repository includes `.github/workflows/deploy.yml`, which deploys only the static redirect page (`.github/pages/index.html`) to GitHub Pages on pushes to `main` without running a Node/Vite build. Visitors arriving on `dwaynejhonson69.github.io/twixie` see a notice dialog stating that the app is now at `https://twixies.vercel.app/` (and that accounts and Pro access work as they are) with a **Go there** button.
 
 The build is static and needs no server-side runtime.
 

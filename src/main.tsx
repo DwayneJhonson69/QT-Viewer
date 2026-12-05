@@ -1,9 +1,7 @@
 import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
-import { GitHubPagesNotice } from "./components/GitHubPagesNotice";
 import { config } from "./lib/config";
-import { getNetlifyRedirectUrl } from "./lib/redirect";
 import type { AuthState } from "./types";
 import "./index.css";
 
@@ -18,11 +16,7 @@ const publicAuthState: AuthState = {
   refreshAccess: null,
 };
 
-const redirectUrl = typeof window !== "undefined" ? getNetlifyRedirectUrl(window.location) : null;
-
-const app = redirectUrl ? (
-  <GitHubPagesNotice targetUrl={redirectUrl} />
-) : config.clerkEnabled ? (
+const app = config.clerkEnabled ? (
   <Suspense fallback={<div className="startup-loading" role="status">Starting Twixie...</div>}>
     <ClerkApplication />
   </Suspense>
