@@ -13,6 +13,19 @@ export interface AppConfig {
 
 const DEFAULT_KOFI_URL = "https://ko-fi.com/twixies";
 
+export function resolveClerkProxyUrl(
+  publishableKey: string,
+  locationLike?: { hostname: string; origin: string },
+): string | undefined {
+  if (!publishableKey.startsWith("pk_live_") || !locationLike) {
+    return undefined;
+  }
+  if (!locationLike.hostname.toLowerCase().endsWith(".vercel.app")) {
+    return undefined;
+  }
+  return `${locationLike.origin}/__clerk`;
+}
+
 export function resolveConfig(env: RawConfigEnv): AppConfig {
   const clerkPublishableKey = env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim() ?? "";
   const clerkKeyError = !clerkPublishableKey

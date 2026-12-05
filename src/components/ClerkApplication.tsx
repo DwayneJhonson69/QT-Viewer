@@ -2,7 +2,7 @@ import { ClerkProvider, useUser } from "@clerk/react";
 import { shadcn } from "@clerk/ui/themes";
 import "@clerk/ui/themes/shadcn.css";
 import App from "@/App";
-import { config } from "@/lib/config";
+import { config, resolveClerkProxyUrl } from "@/lib/config";
 import type { AuthState } from "@/types";
 
 function ClerkAuthBridge() {
@@ -29,9 +29,15 @@ export default function ClerkApplication() {
     throw new Error("ClerkApplication requires a valid publishable key.");
   }
 
+  const proxyUrl = resolveClerkProxyUrl(
+    config.clerkPublishableKey,
+    typeof window !== "undefined" ? window.location : undefined,
+  );
+
   return (
     <ClerkProvider
       publishableKey={config.clerkPublishableKey}
+      proxyUrl={proxyUrl}
       appearance={{ theme: shadcn }}
     >
       <ClerkAuthBridge />

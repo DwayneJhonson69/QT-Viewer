@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { resolveConfig } from "../src/lib/config.ts";
+import { resolveClerkProxyUrl, resolveConfig } from "../src/lib/config.ts";
 import { getNetlifyRedirectUrl } from "../src/lib/redirect.ts";
 
 test("resolveConfig validates NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY and Ko-fi URL", () => {
@@ -60,5 +60,20 @@ test("getNetlifyRedirectUrl redirects GitHub Pages hosts to twixies.vercel.app",
       hash: ""
     }),
     null
+  );
+});
+
+test("resolveClerkProxyUrl enables /__clerk only for live keys on *.vercel.app", () => {
+  assert.equal(
+    resolveClerkProxyUrl("pk_live_abc", { hostname: "twixies.vercel.app", origin: "https://twixies.vercel.app" }),
+    "https://twixies.vercel.app/__clerk"
+  );
+  assert.equal(
+    resolveClerkProxyUrl("pk_test_abc", { hostname: "twixies.vercel.app", origin: "https://twixies.vercel.app" }),
+    undefined
+  );
+  assert.equal(
+    resolveClerkProxyUrl("pk_live_abc", { hostname: "localhost", origin: "http://localhost:5173" }),
+    undefined
   );
 });

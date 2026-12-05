@@ -5,7 +5,15 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/((?!assets/|licenses/|.*\\..*).*)",
+      "source": "/__clerk",
+      "destination": "/api/__clerk"
+    },
+    {
+      "source": "/__clerk/(.*)",
+      "destination": "/api/__clerk?__clerk_path=$1"
+    },
+    {
+      "source": "/((?!api/|__clerk(?:/|$)|assets/|licenses/|.*\\..*).*)",
       "destination": "/index.html"
     }
   ]
