@@ -4,7 +4,7 @@ Twixie is a browser-based Unity AssetBundle inspector, previewer, and exporter. 
 
 Twixie does not execute Unity game code, C# scripts, or Unity shaders. The repository currently contains a Unity AssetBundle tool, not a Spline scene viewer.
 
-## Features
+## Features 
 
 - Inspect UnityFS, UnityWeb, and UnityRaw bundles, with clear errors for unsupported formats.
 - Parse SerializedFiles, object tables, TypeTrees, and references.
